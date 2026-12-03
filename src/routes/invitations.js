@@ -33,7 +33,7 @@ const CONTENT_FIELDS = [
   "receptionTime",
   "dressCode",
   "dressCodeMen",
-  "dressCodeWomen",
+  "dressCodeWomen", "giftGuideTitle", "giftGuideText",
   "menColors",
   "womenColors",
   "entourageNote",
@@ -42,7 +42,7 @@ const CONTENT_FIELDS = [
 ];
 const THEME_FIELDS = ["primary", "accent", "background", "text", "fontPair"];
 const ASSET_FIELDS = ["publicId", "secureUrl", "width", "height", "format", "alt", "footerNote", "footerStyle"];
-const ASSET_KEYS = ["coverLogo", "coverImage", "welcomeImage", "menDressImage", "womenDressImage", "ceremonyImage", "receptionImage", "closingImage"];
+const ASSET_KEYS = ["coverLogo", "coverImage", "welcomeImage", "menDressImage", "womenDressImage", "ceremonyImage", "receptionImage", "closingImage", "giftImage1", "giftImage2", "giftImage3"];
 const SECTION_KEYS = ["cover", "welcome", "closing"];
 const SECTION_STYLE_FIELDS = ["backgroundColor", "backgroundOpacity", "imageOpacity", "fontFamily", "fontSize"];
 const TEXT_STYLE_FIELDS = ["fontFamily", "fontSize", "textColor"];
@@ -290,8 +290,8 @@ router.put("/design/current", async (req, res) => {
       }
       assets[key] = images.map((asset) => pick(asset, ASSET_FIELDS));
     }
-    for (const key of ["ceremonyImage", "receptionImage"]) {
-      if (assets[key] && !ownedAsset(assets[key])) return res.status(400).json({ message: "Use a venue image uploaded to your Studio account." });
+    for (const key of ["ceremonyImage", "receptionImage", "giftImage1", "giftImage2", "giftImage3"]) {
+      if (assets[key] && !ownedAsset(assets[key])) return res.status(400).json({ message: "Use an image uploaded to your Studio account." });
     }
     if (assets.coverLogo && !ownedAsset(assets.coverLogo)) {
       return res.status(400).json({ message: "Use a cover logo uploaded to your Studio account." });

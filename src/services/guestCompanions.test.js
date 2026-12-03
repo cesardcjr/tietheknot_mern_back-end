@@ -12,7 +12,7 @@ test("named companions preserve total pax, remarks and shared details", () => {
   assert.deepEqual(party.map((guest) => guest.pax), [1, 1, 1]);
   assert.equal(party[0].remarks, "Companions: Guest 1, Guest 2");
   assert.equal(party[1].remarks, "Companion of Main Guest");
-  assert.equal(party[2].category, "Friends");
+  assert.equal(party[2].category, "Companion");
   assert.equal(party[2].listedBy, "Bride");
   assert.equal(party[2].confirmed, true);
 });
@@ -46,9 +46,9 @@ test("saved companion records have distinct IDs and can occupy separate tables",
   assert.equal(data.guests.reduce((total, guest) => total + guestPax(guest), 0), 3);
 });
 
-test("principal sponsor companions are VIP; blank places remain in the main guest's pax", async () => {
+test("principal sponsor companions have their own category; blank places remain in the main guest's pax", async () => {
   const party = buildGuestParty({ ...input, category: "Principal", pax: 4, companions: ["Guest 1", "", ""] });
-  assert.deepEqual(party.map((guest) => [guest.category, guest.pax]), [["Principal", 3], ["VIP", 1]]);
+  assert.deepEqual(party.map((guest) => [guest.category, guest.pax]), [["Principal", 3], ["Companion", 1]]);
   const data = new EventData({ user: "507f1f77bcf86cd799439011", guests: party });
   data.guests[1].companionOf = data.guests[0]._id;
   await data.validate();

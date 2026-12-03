@@ -125,6 +125,8 @@ const invitationDesignSchema = new mongoose.Schema(
       receptionTime: { type: String, trim: true, maxlength: 20, default: "" },
       dressCode: { type: String, trim: true, maxlength: 300, default: "" },
       dressCodeMen: { type: String, trim: true, maxlength: 1000, default: "" },
+      giftGuideTitle: { type: String, trim: true, maxlength: 160, default: "Gift Guide" },
+      giftGuideText: { type: String, trim: true, maxlength: 2000, default: "" },
       dressCodeWomen: { type: String, trim: true, maxlength: 1000, default: "" },
       menColors: colorPalette,
       womenColors: colorPalette,
@@ -157,6 +159,9 @@ const invitationDesignSchema = new mongoose.Schema(
       womenDressImages: gallery,
       ceremonyImage: assetSchema,
       receptionImage: assetSchema,
+      giftImage1: assetSchema,
+      giftImage2: assetSchema,
+      giftImage3: assetSchema,
       closingImage: assetSchema,
     },
     sections: {

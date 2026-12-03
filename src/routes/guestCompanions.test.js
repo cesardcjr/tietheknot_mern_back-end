@@ -27,14 +27,14 @@ async function request(method, path, data, body, id) {
 
 const user = "507f1f77bcf86cd799439011";
 
-test("POST creates VIP companion rows while blank slots count in the main row", async () => {
+test("POST creates Companion rows while blank slots count in the main row", async () => {
   const data = new EventData({ user });
   const result = await request("post", "/guests", data, {
     name: "Sponsor", pax: 3, category: "Principal", confirmed: true,
     companions: ["Companion", ""],
   });
   assert.equal(result.statusCode, 201);
-  assert.deepEqual(result.body.guests.map((guest) => [guest.category, guest.pax]), [["Principal", 2], ["VIP", 1]]);
+  assert.deepEqual(result.body.guests.map((guest) => [guest.category, guest.pax]), [["Principal", 2], ["Companion", 1]]);
   assert.equal(String(data.guests[1].companionOf), String(data.guests[0]._id));
   assert.equal(data.guests[0].remarks, "Companions: Companion");
 });
@@ -55,7 +55,7 @@ test("PUT main edits legacy companion and keeps separate seating", async () => {
   assert.equal(result.body.guests.length, 2);
   assert.equal(data.guests.id(companion._id).name, "New");
   assert.equal(data.guests.id(companion._id).tableNumber, 1);
-  assert.equal(data.guests.id(companion._id).category, "VIP");
+  assert.equal(data.guests.id(companion._id).category, "Companion");
   assert.equal(data.guests.id(main._id).remarks, "Companions: New");
   assert.equal(data.guests.reduce((total, guest) => total + guest.pax, 0), 3);
 });
@@ -71,7 +71,7 @@ test("PUT companion name updates main remarks without changing its seat", async 
   assert.equal(result.statusCode, 200);
   assert.equal(data.guests[0].remarks, "Companions: New");
   assert.equal(child.remarks, "Companion of Main");
-  assert.equal(child.category, "VIP");
+  assert.equal(child.category, "Companion");
   assert.equal(String(child.companionOf), String(data.guests[0]._id));
 });
 

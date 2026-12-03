@@ -19,7 +19,7 @@ function buildGuestParty(input, existingGuests = []) {
   return [
     { ...input, name, pax: pax - companions.length, remarks },
     ...companions.map((companion) => ({
-      name: companion, pax: 1, category: input.category === "Principal" ? "VIP" : input.category,
+      name: companion, pax: 1, category: "Companion",
       confirmed: input.confirmed, listedBy: input.listedBy,
       remarks: `Companion of ${name}`,
     })),
@@ -95,11 +95,11 @@ function updateGuestParty(data, main, input, removeGuestFromSeating) {
       guest.companionOf = main._id;
       guest.remarks = `Companion of ${name}`;
       guest.pax = 1;
-      if (main.category === "Principal" && guest.category === "Principal") guest.category = "VIP";
+      guest.category = "Companion";
     } else {
       data.guests.push({
         name: entry.name, pax: 1, companionOf: main._id,
-        category: main.category === "Principal" ? "VIP" : main.category,
+        category: "Companion",
         confirmed: main.confirmed, rsvpStatus: main.confirmed ? "Accepted" : "Pending",
         attendingPax: main.confirmed ? 1 : 0, listedBy: main.listedBy,
         remarks: `Companion of ${name}`, status: "Not Seated", tableNumber: null,

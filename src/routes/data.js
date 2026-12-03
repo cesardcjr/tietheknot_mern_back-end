@@ -256,6 +256,7 @@ router.put("/guests/:id", protect, async (req, res) => {
     }
     normalizeSeating(data);
     const updates = pick({ ...req.body, name }, GUEST_FIELDS);
+    if (parent) updates.category = "Companion";
     if (parent && updates.pax !== undefined && Number(updates.pax) !== 1) return res.status(400).json({ message: "A named companion must have 1 pax" });
     if (updates.confirmed !== undefined && updates.rsvpStatus === undefined) {
       updates.rsvpStatus = updates.confirmed ? "Accepted" : "Pending";

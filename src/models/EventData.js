@@ -8,7 +8,7 @@ const guestSchema = new mongoose.Schema(
     pax: { type: Number, default: 1, min: 1, max: 50 },
     category: {
       type: String,
-      enum: ["Principal", "Secondary", "Family", "Friends", "VIP", "Others"],
+      enum: ["Principal", "Secondary", "Family", "Friends", "VIP", "Companion", "Others"],
       default: "Family",
     },
     status: { type: String, enum: ["Not Seated", "Seated"], default: "Not Seated" },

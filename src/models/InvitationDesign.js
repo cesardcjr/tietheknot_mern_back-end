@@ -1,4 +1,16 @@
 const mongoose = require("mongoose");
+const { FONT_FAMILIES, TYPOGRAPHY_FIELDS } = require("../utils/invitationTypography");
+
+const typographySchema = new mongoose.Schema(
+  {
+    fontFamily: { type: String, enum: FONT_FAMILIES },
+    fontSize: { type: Number, min: 12, max: 150 },
+    textColor: { type: String, match: /^#[0-9a-f]{6}$/i },
+    bold: Boolean,
+    italic: Boolean,
+  },
+  { _id: false },
+);
 
 const assetSchema = new mongoose.Schema(
   {
@@ -8,6 +20,8 @@ const assetSchema = new mongoose.Schema(
     height: { type: Number, min: 1 },
     format: { type: String, trim: true, maxlength: 20 },
     alt: { type: String, trim: true, maxlength: 300 },
+    footerNote: { type: String, trim: true, maxlength: 300 },
+    footerStyle: typographySchema,
   },
   { _id: false },
 );
@@ -19,10 +33,10 @@ const sectionStyleSchema = new mongoose.Schema(
     imageOpacity: { type: Number, default: 0.72, min: 0, max: 1 },
     fontFamily: {
       type: String,
-      enum: ["classic", "modern", "romantic", "elegant"],
+      enum: FONT_FAMILIES,
       default: "classic",
     },
-    fontSize: { type: Number, default: 64, min: 24, max: 120 },
+    fontSize: { type: Number, default: 64, min: 24, max: 150 },
   },
   { _id: false },
 );
@@ -31,7 +45,7 @@ const textStyleSchema = new mongoose.Schema(
   {
     fontFamily: {
       type: String,
-      enum: ["classic", "modern", "romantic", "elegant"],
+      enum: FONT_FAMILIES,
       default: "classic",
     },
     fontSize: { type: Number, default: 34, min: 14, max: 80 },
@@ -75,8 +89,17 @@ const invitationDesignSchema = new mongoose.Schema(
     sharedKey: { type: String, unique: true, sparse: true },
     publishedSnapshot: { type: mongoose.Schema.Types.Mixed, select: false },
     content: {
+      coverMonogram: { type: String, trim: true, maxlength: 12 },
+      coverDateText: { type: String, trim: true, maxlength: 160 },
+      dressGeneralNotes: { type: String, trim: true, maxlength: 1000 },
+      rsvpTitle: heading,
+      rsvpButtonText: { type: String, trim: true, maxlength: 80 },
       welcomeHeadline: heading,
       seatingHeading: heading,
+      showSeating: Boolean,
+      showRsvp: Boolean,
+      seatingMessage: { type: String, trim: true, maxlength: 2000 },
+      reservedSeats: { type: Number, min: 1, max: 999, validate: Number.isInteger },
       dressHeading: heading,
       videoHeading: heading,
       ceremonyMap: mapLocation,
@@ -102,6 +125,8 @@ const invitationDesignSchema = new mongoose.Schema(
       receptionTime: { type: String, trim: true, maxlength: 20, default: "" },
       dressCode: { type: String, trim: true, maxlength: 300, default: "" },
       dressCodeMen: { type: String, trim: true, maxlength: 1000, default: "" },
+      giftGuideTitle: { type: String, trim: true, maxlength: 160, default: "Gift Guide" },
+      giftGuideText: { type: String, trim: true, maxlength: 2000, default: "" },
       dressCodeWomen: { type: String, trim: true, maxlength: 1000, default: "" },
       menColors: colorPalette,
       womenColors: colorPalette,
@@ -117,6 +142,7 @@ const invitationDesignSchema = new mongoose.Schema(
       fontPair: { type: String, enum: ["classic", "modern", "romantic"], default: "classic" },
     },
     assets: {
+      coverLogo: assetSchema,
       coverImage: assetSchema,
       coverCarousel: {
         type: [assetSchema],
@@ -133,9 +159,16 @@ const invitationDesignSchema = new mongoose.Schema(
       womenDressImages: gallery,
       ceremonyImage: assetSchema,
       receptionImage: assetSchema,
+      giftImage1: assetSchema,
+      giftImage2: assetSchema,
+      giftImage3: assetSchema,
       closingImage: assetSchema,
     },
     sections: {
+      typography: new mongoose.Schema(
+        Object.fromEntries(TYPOGRAPHY_FIELDS.map((key) => [key, typographySchema])),
+        { _id: false },
+      ),
       cover: { type: sectionStyleSchema, default: () => ({ backgroundColor: "#315c4c", backgroundOpacity: 1, imageOpacity: 0.72, fontFamily: "classic", fontSize: 72 }) },
       welcome: { type: sectionStyleSchema, default: () => ({ backgroundColor: "#fbf8f1", backgroundOpacity: 1, imageOpacity: 0.35, fontFamily: "classic", fontSize: 38 }) },
       greeting: { type: textStyleSchema, default: () => ({ fontFamily: "classic", fontSize: 34, textColor: "#315c4c" }) },

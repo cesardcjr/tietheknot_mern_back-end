@@ -1,4 +1,4 @@
-require("dotenv").config();
+require("dotenv").config({ path: require("node:path").resolve(__dirname, "../.env") });
 const express = require("express");
 const cors = require("cors");
 const { rateLimit } = require("express-rate-limit");
@@ -106,6 +106,7 @@ app.use((err, req, res, next) => {
 const PORT = process.env.PORT || 5000;
 const start = async () => {
   await connectDB();
+  await require("./services/migrateCompanionCategories")();
   app.listen(PORT, () => console.log(`Server running on port ${PORT}`));
 };
 

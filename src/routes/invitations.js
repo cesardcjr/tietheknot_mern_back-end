@@ -8,11 +8,15 @@ const Invitation = require("../models/Invitation");
 const InvitationDesign = require("../models/InvitationDesign");
 const { protect } = require("../middleware/authMiddleware");
 const { createInvitationToken } = require("../utils/invitationToken");
+const { TYPOGRAPHY_FIELDS } = require("../utils/invitationTypography");
+const cloudinaryConfig = require("../utils/cloudinaryConfig");
 
 const router = express.Router();
 router.use(protect);
 
 const CONTENT_FIELDS = [
+  "showSeating", "showRsvp", "seatingMessage", "reservedSeats",
+  "coverMonogram", "coverDateText", "dressGeneralNotes", "rsvpTitle", "rsvpButtonText",
   "coupleNames",
   "headline",
   "welcomeMessage",
@@ -29,7 +33,7 @@ const CONTENT_FIELDS = [
   "receptionTime",
   "dressCode",
   "dressCodeMen",
-  "dressCodeWomen",
+  "dressCodeWomen", "giftGuideTitle", "giftGuideText",
   "menColors",
   "womenColors",
   "entourageNote",
@@ -37,13 +41,14 @@ const CONTENT_FIELDS = [
   "closingMessage",
 ];
 const THEME_FIELDS = ["primary", "accent", "background", "text", "fontPair"];
-const ASSET_FIELDS = ["publicId", "secureUrl", "width", "height", "format", "alt"];
-const ASSET_KEYS = ["coverImage", "welcomeImage", "menDressImage", "womenDressImage", "ceremonyImage", "receptionImage", "closingImage"];
+const ASSET_FIELDS = ["publicId", "secureUrl", "width", "height", "format", "alt", "footerNote", "footerStyle"];
+const ASSET_KEYS = ["coverLogo", "coverImage", "welcomeImage", "menDressImage", "womenDressImage", "ceremonyImage", "receptionImage", "closingImage", "giftImage1", "giftImage2", "giftImage3"];
 const SECTION_KEYS = ["cover", "welcome", "closing"];
 const SECTION_STYLE_FIELDS = ["backgroundColor", "backgroundOpacity", "imageOpacity", "fontFamily", "fontSize"];
 const TEXT_STYLE_FIELDS = ["fontFamily", "fontSize", "textColor"];
 
 function pick(source = {}, fields) {
+  if (!source || typeof source !== "object") return {};
   return Object.fromEntries(
     fields.filter((field) => source[field] !== undefined).map((field) => [field, source[field]]),
   );
@@ -266,13 +271,14 @@ router.put("/design/current", async (req, res) => {
         .slice(0, 8)
         .map((asset) => pick(asset, ASSET_FIELDS))
       : [];
+    const cloudName = cloudinaryConfig()?.cloudName;
     const ownedAsset = (asset) => {
       const prefix = "tietheknot/" + req.user._id + "/invitations/";
       try {
         const url = new URL(asset.secureUrl);
         return asset.publicId?.startsWith(prefix) && url.protocol === "https:" &&
           url.hostname === "res.cloudinary.com" &&
-          decodeURIComponent(url.pathname).startsWith("/" + process.env.CLOUDINARY_CLOUD_NAME + "/image/upload/") &&
+          Boolean(cloudName) && decodeURIComponent(url.pathname).startsWith("/" + cloudName + "/image/upload/") &&
           decodeURIComponent(url.pathname).includes("/" + asset.publicId + ".");
       } catch { return false; }
     };
@@ -284,13 +290,19 @@ router.put("/design/current", async (req, res) => {
       }
       assets[key] = images.map((asset) => pick(asset, ASSET_FIELDS));
     }
-    for (const key of ["ceremonyImage", "receptionImage"]) {
-      if (assets[key] && !ownedAsset(assets[key])) return res.status(400).json({ message: "Use a venue image uploaded to your Studio account." });
+    for (const key of ["ceremonyImage", "receptionImage", "giftImage1", "giftImage2", "giftImage3"]) {
+      if (assets[key] && !ownedAsset(assets[key])) return res.status(400).json({ message: "Use an image uploaded to your Studio account." });
+    }
+    if (assets.coverLogo && !ownedAsset(assets.coverLogo)) {
+      return res.status(400).json({ message: "Use a cover logo uploaded to your Studio account." });
     }
     const sections = Object.fromEntries(
       SECTION_KEYS.map((key) => [key, pick(req.body.sections?.[key], SECTION_STYLE_FIELDS)]),
     );
     sections.greeting = pick(req.body.sections?.greeting, TEXT_STYLE_FIELDS);
+    sections.typography = Object.fromEntries(TYPOGRAPHY_FIELDS
+      .filter((key) => req.body.sections?.typography?.[key])
+      .map((key) => [key, pick(req.body.sections.typography[key], ["fontFamily", "fontSize", "textColor", "bold", "italic"])]));
     const update = {
       owner: req.user._id,
       eventData: eventData._id,
@@ -301,11 +313,10 @@ router.put("/design/current", async (req, res) => {
       assets,
       sections,
     };
-    const design = await InvitationDesign.findOneAndUpdate(
-      { eventData: eventData._id },
-      { $set: update },
-      { new: true, upsert: true, runValidators: true, setDefaultsOnInsert: true },
-    );
+    let design = await InvitationDesign.findOne({ eventData: eventData._id });
+    if (design) design.set(update);
+    else design = new InvitationDesign(update);
+    await design.save();
     res.json(design);
   } catch (err) {
     res.status(err.name === "ValidationError" ? 400 : 500).json({ message: err.message });

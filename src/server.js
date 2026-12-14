@@ -6,8 +6,6 @@ const connectDB = require("./config/db");
 
 const app = express();
 
-// Render forwards requests through its proxy layer. Trust exactly the nearest
-// proxy by default so rate limits use the forwarded client IP, not Render's IP.
 const configuredProxyHops = Number.parseInt(process.env.TRUST_PROXY_HOPS || "1", 10);
 app.set("trust proxy", Number.isInteger(configuredProxyHops) && configuredProxyHops > 0 ? configuredProxyHops : 1);
 
@@ -27,6 +25,7 @@ const parseCommaSeparated = (value) =>
 const allowedOrigins = [
   ...parseCommaSeparated(process.env.ALLOWED_ORIGINS || process.env.FRONTEND_URL),
   "https://tietheknot-mern-front-end.vercel.app",
+  new URL(process.env.INVITATION_STUDIO_URL || "https://tietheknot-invitation-maker.vercel.app").origin,
   "http://localhost:5173",
   "http://localhost:5174",
   "http://localhost:3000",

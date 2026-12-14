@@ -10,6 +10,11 @@ const User = require("../models/User");
 const { SECRET_QUESTIONS } = require("../models/User");
 const EventData = require("../models/EventData");
 
+const { createHash, randomBytes } = require("node:crypto");
+const { rateLimit } = require("express-rate-limit");
+const { protect } = require("../middleware/authMiddleware");
+const StudioHandoff = require("../models/StudioHandoff");
+
 const generateToken = (id) => {
   return jwt.sign({ id }, process.env.JWT_SECRET, { expiresIn: "30d" });
 };
@@ -47,14 +52,6 @@ router.post("/studio-handoff/exchange", handoffLimit, async (req, res) => {
   } catch {
     res.status(500).json({ message: "Unable to complete Studio sign-in" });
   }
-});
-
-const passwordResetLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000,
-  limit: 5,
-  standardHeaders: "draft-8",
-  legacyHeaders: false,
-  message: { message: "Too many reset attempts. Please try again later." },
 });
 
 // POST /api/auth/register

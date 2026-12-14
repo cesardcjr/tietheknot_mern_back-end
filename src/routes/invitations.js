@@ -313,11 +313,10 @@ router.put("/design/current", async (req, res) => {
       assets,
       sections,
     };
-    const design = await InvitationDesign.findOneAndUpdate(
-      { eventData: eventData._id },
-      { $set: update },
-      { new: true, upsert: true, runValidators: true, setDefaultsOnInsert: true },
-    );
+    let design = await InvitationDesign.findOne({ eventData: eventData._id });
+    if (design) design.set(update);
+    else design = new InvitationDesign(update);
+    await design.save();
     res.json(design);
   } catch (err) {
     res.status(err.name === "ValidationError" ? 400 : 500).json({ message: err.message });

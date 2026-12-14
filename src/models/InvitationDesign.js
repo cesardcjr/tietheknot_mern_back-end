@@ -4,7 +4,7 @@ const { FONT_FAMILIES, TYPOGRAPHY_FIELDS } = require("../utils/invitationTypogra
 const typographySchema = new mongoose.Schema(
   {
     fontFamily: { type: String, enum: FONT_FAMILIES },
-    fontSize: { type: Number, min: 12, max: 80 },
+    fontSize: { type: Number, min: 12, max: 150 },
     textColor: { type: String, match: /^#[0-9a-f]{6}$/i },
     bold: Boolean,
     italic: Boolean,
@@ -36,7 +36,7 @@ const sectionStyleSchema = new mongoose.Schema(
       enum: FONT_FAMILIES,
       default: "classic",
     },
-    fontSize: { type: Number, default: 64, min: 24, max: 120 },
+    fontSize: { type: Number, default: 64, min: 24, max: 150 },
   },
   { _id: false },
 );

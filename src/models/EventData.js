@@ -168,7 +168,8 @@ const eventDataSchema = new mongoose.Schema(
       seatingReleased: { type: Boolean, default: false },
     },
   },
-  { timestamps: true },
+  // Keep unrelated legacy subdocuments from blocking saves; modified paths remain validated.
+  { timestamps: true, validateModifiedOnly: true },
 );
 
 module.exports = mongoose.model("EventData", eventDataSchema);

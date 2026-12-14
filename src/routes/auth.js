@@ -10,16 +10,18 @@ const User = require("../models/User");
 const { SECRET_QUESTIONS } = require("../models/User");
 const EventData = require("../models/EventData");
 
-const { createHash, randomBytes } = require("node:crypto");
-const { rateLimit } = require("express-rate-limit");
-const { protect } = require("../middleware/authMiddleware");
-const StudioHandoff = require("../models/StudioHandoff");
-
 const generateToken = (id) => {
   return jwt.sign({ id }, process.env.JWT_SECRET, { expiresIn: "30d" });
 };
 
 const handoffLimit = rateLimit({ windowMs: 60_000, limit: 20 });
+const passwordResetLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 5,
+  standardHeaders: "draft-8",
+  legacyHeaders: false,
+  message: { message: "Too many password reset attempts. Please try again later." },
+});
 const codeHash = (value) => createHash("sha256").update(value).digest("base64url");
 const isChallenge = (value) => typeof value === "string" && /^[A-Za-z0-9_-]{43}$/.test(value);
 const studioOrigin = () => new URL(process.env.INVITATION_STUDIO_URL ||

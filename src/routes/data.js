@@ -36,6 +36,7 @@ const GUEST_FIELDS = [
 ];
 const EXPENSE_FIELDS = ["supplierName", "expenseType", "cost", "downpayment", "contactPerson", "contactNum", "paymentStatus", "paymentTracker"];
 const TASK_FIELDS = ["title", "details", "dueDate", "status"];
+const TASK_STATUSES = new Set(["Not Started", "In-Progress", "Completed", "Cancelled"]);
 const CHECKLIST_FIELDS = ["title", "details", "checked"];
 const PROGRAM_FIELDS = ["title", "startTime", "endTime", "details", "_start", "_end"];
 const SUPPLIER_FIELDS = ["supplierName", "categoryType", "quotedPrice", "contactPerson", "contactNum", "location", "links", "quoteDetails"];
@@ -217,6 +218,10 @@ router.post("/guests", protect, async (req, res) => {
     await data.save();
     res.status(201).json(data.guests[data.guests.length - 1]);
   } catch (err) {
+    console.error("Failed to create planner guest", {
+      userId: req.user?._id?.toString(),
+      error: err,
+    });
     res.status(500).json({ message: err.message });
   }
 });
@@ -548,6 +553,11 @@ router.put("/expenses/:id", protect, async (req, res) => {
     await data.save();
     res.json(expense);
   } catch (err) {
+    console.error("Failed to update planner expense", {
+      expenseId: req.params.id,
+      userId: req.user?._id?.toString(),
+      error: err,
+    });
     res.status(500).json({ message: err.message });
   }
 });
@@ -591,14 +601,34 @@ router.post("/tasks", protect, async (req, res) => {
 
 router.put("/tasks/:id", protect, async (req, res) => {
   try {
-    const data = await getOrCreate(req.user._id);
-    const task = data.tasks.id(req.params.id);
+    const updates = pick(req.body, TASK_FIELDS);
+    if (!Object.keys(updates).length) {
+      return res.status(400).json({ message: "No task fields provided" });
+    }
+    if (updates.status !== undefined && !TASK_STATUSES.has(updates.status)) {
+      return res.status(400).json({ message: "Invalid task status" });
+    }
+    const fields = Object.fromEntries(
+      Object.entries(updates).map(([field, value]) => [`tasks.$.${field}`, value]),
+    );
+    const data = await EventData.findOneAndUpdate(
+      { user: req.user._id, "tasks._id": req.params.id },
+      { $set: fields },
+      { new: true, runValidators: true },
+    );
+    const task = data?.tasks.id(req.params.id);
     if (!task) return res.status(404).json({ message: "Task not found" });
-    Object.assign(task, pick(req.body, TASK_FIELDS));
-    await data.save();
     res.json(task);
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    console.error("Failed to update planner task", {
+      taskId: req.params.id,
+      userId: req.user?._id?.toString(),
+      error: err,
+    });
+    if (["ValidationError", "CastError"].includes(err.name)) {
+      return res.status(400).json({ message: err.message });
+    }
+    res.status(500).json({ message: "Failed to update task. Check backend logs." });
   }
 });
 
@@ -639,12 +669,18 @@ router.post("/checklist", protect, async (req, res) => {
 
 router.put("/checklist/:id", protect, async (req, res) => {
   try {
-    const data = await getOrCreate(req.user._id);
-    const item = data.checklist.id(req.params.id);
+    const updates = pick(req.body, CHECKLIST_FIELDS);
+    const fields = Object.fromEntries(
+      Object.entries(updates).map(([field, value]) => [`checklist.$.${field}`, value]),
+    );
+    const data = await EventData.findOneAndUpdate(
+      { user: req.user._id, "checklist._id": req.params.id },
+      { $set: fields },
+      { new: true, runValidators: true },
+    );
+    const item = data?.checklist.id(req.params.id);
     if (!item)
       return res.status(404).json({ message: "Checklist item not found" });
-    Object.assign(item, pick(req.body, CHECKLIST_FIELDS));
-    await data.save();
     res.json(item);
   } catch (err) {
     res.status(500).json({ message: err.message });
